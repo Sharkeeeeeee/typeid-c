@@ -284,7 +284,9 @@ prefix_01h455vb4pex5vsknk084sn02q
 
 ## API Reference
 
-All functions return `TYPEID_OK` (0) on success or a `typeid_err` code. `typeid_strerror()` turns a code into a message.
+Functions that can fail return `TYPEID_OK` (0) on success or a `typeid_err` code (`TYPEID_ERR_NULL` if a required pointer is `NULL`). `typeid_strerror()` turns a code into a message.
+
+The functions that cannot fail and return no error code (`typeid_uuid_string`, `typeid_suffix`, `typeid_encode_suffix`, `typeid_timestamp_ms`, `typeid_compare`, `typeid_equal`, `typeid_is_nil`, `typeid_gen_init`) require non-`NULL` arguments; passing `NULL` is undefined behavior.
 
 | Function | What it does |
 | --- | --- |

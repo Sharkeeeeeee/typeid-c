@@ -75,6 +75,13 @@ typedef enum typeid_err {
     TYPEID_ERR_PREFIX_MISMATCH /* valid TypeID, but not the expected prefix */
 } typeid_err;
 
+/* NULL arguments: functions that return a typeid_err report TYPEID_ERR_NULL
+ * when a required pointer is NULL (an optional `prefix` may be NULL, meaning
+ * ""). Functions that cannot report an error -- typeid_uuid_string,
+ * typeid_suffix, typeid_encode_suffix, typeid_timestamp_ms, typeid_compare,
+ * typeid_equal, typeid_is_nil and typeid_gen_init -- require non-NULL
+ * arguments; passing NULL to them is undefined behavior. */
+
 /* Generate a new TypeID with a fresh UUIDv7. `prefix` may be "" or NULL. */
 TYPEID_API typeid_err typeid_new(typeid_t *out, const char *prefix);
 
