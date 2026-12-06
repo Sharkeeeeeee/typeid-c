@@ -127,6 +127,20 @@ static void test_errors() {
                       tid::Errc::invalid_uuid));
 }
 
+static void test_raw_validation() {
+    // A hand-built typeid_t is checked on the way in, so prefix() and
+    // to_string() never see an unterminated or invalid prefix.
+    typeid_t raw;
+    std::memset(&raw, 0, sizeof raw);
+    std::memset(raw.prefix, 'a', sizeof raw.prefix);  // no NUL terminator
+    CHECK(throws_code([&] { tid::TypeID{raw}; }, tid::Errc::invalid_prefix));
+    std::memset(&raw, 0, sizeof raw);
+    std::memcpy(raw.prefix, "User", 5);               // upper case
+    CHECK(throws_code([&] { tid::TypeID{raw}; }, tid::Errc::invalid_prefix));
+    std::memcpy(raw.prefix, "user", 5);
+    CHECK(tid::TypeID{raw}.to_string() == "user_00000000000000000000000000");
+}
+
 static void test_typed() {
     UserID u = UserID::generate();
     CHECK(u.to_string().rfind("user_", 0) == 0);
@@ -186,6 +200,7 @@ int main() {
     test_vectors();
     test_basic();
     test_errors();
+    test_raw_validation();
     test_typed();
     test_generator();
     test_hash_and_order();
