@@ -261,6 +261,20 @@ public:
     Generator(const Generator &) = delete;
     Generator &operator=(const Generator &) = delete;
 
+    /* A generator private to the calling thread. Its IDs are strictly
+     * increasing within that thread, and no other thread ever touches it, so
+     * its lock is never contended. Use it instead of one shared Generator when
+     * several threads generate IDs at a high rate:
+     *
+     *   auto id = UserID::generate(tid::Generator::local());
+     *
+     * IDs from different threads are not ordered relative to each other within
+     * the same millisecond. */
+    static Generator &local() {
+        thread_local Generator gen;
+        return gen;
+    }
+
     TypeID next(std::string_view prefix = {}) {
         detail::PrefixBuf p(prefix);
         detail::check(p.err);
