@@ -66,14 +66,18 @@ jobs:
       - run: python3 tools/check_version.py
 
   fuzz:
-    name: fuzz (libFuzzer, 60s)
+    name: fuzz (libFuzzer, 60s each)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Build fuzzer
-        run: clang -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all fuzz/fuzz_parse.c -o fuzz_parse
-      - name: Run fuzzer
+      - name: Build fuzzers
+        run: |
+          clang -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all fuzz/fuzz_parse.c -o fuzz_parse
+          clang -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all fuzz/fuzz_roundtrip.c -o fuzz_roundtrip
+      - name: Fuzz the parser
         run: ./fuzz_parse -max_total_time=60 -max_len=128 fuzz/corpus
+      - name: Fuzz UUID/suffix round trips and the generator
+        run: ./fuzz_roundtrip -max_total_time=60 -max_len=256 fuzz/corpus_roundtrip
 
   cmake-install:
     name: cmake install + find_package
