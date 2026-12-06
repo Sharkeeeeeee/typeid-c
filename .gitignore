@@ -9,4 +9,5 @@ build/
 /test_gen
 /bench_typeid
 /fuzz_parse
+/fuzz_roundtrip
 /test_typeid_cpp

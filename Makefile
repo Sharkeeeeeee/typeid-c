@@ -58,8 +58,12 @@ bench: bench_typeid
 fuzz_parse: fuzz/fuzz_parse.c typeid.h
 	clang -g -O1 -fsanitize=fuzzer,address,undefined -o $@ fuzz/fuzz_parse.c
 
-fuzz: fuzz_parse
+fuzz_roundtrip: fuzz/fuzz_roundtrip.c typeid.h
+	clang -g -O1 -fsanitize=fuzzer,address,undefined -o $@ fuzz/fuzz_roundtrip.c
+
+fuzz: fuzz_parse fuzz_roundtrip
 	./fuzz_parse -max_total_time=60 -max_len=128 fuzz/corpus
+	./fuzz_roundtrip -max_total_time=60 -max_len=256 fuzz/corpus_roundtrip
 
 # Fail if the version differs between typeid.h, CMake, Conan, vcpkg, npm, README, CHANGELOG
 check-version:
@@ -70,4 +74,4 @@ vectors:
 	$(PYTHON) tools/gen_vectors.py tests/spec tests/vectors.h
 
 clean:
-	rm -f typeid typeid.so typeid.dylib test_typeid test_gen test_typeid_cpp bench_typeid fuzz_parse
+	rm -f typeid typeid.so typeid.dylib test_typeid test_gen test_typeid_cpp bench_typeid fuzz_parse fuzz_roundtrip
