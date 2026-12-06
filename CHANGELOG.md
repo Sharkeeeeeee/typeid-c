@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- README links the VS Code extension, TypeID Tools.
+
 ## [0.1.4] - 2026-12-06
 
 ### Added

@@ -5,6 +5,7 @@
 [![CI](https://github.com/Sharkeeeeeee/typeid-c/actions/workflows/ci.yml/badge.svg)](https://github.com/Sharkeeeeeee/typeid-c/actions/workflows/ci.yml)
 [![TypeID spec](https://img.shields.io/badge/TypeID%20spec-v0.3.0-blue)](https://github.com/jetify-com/typeid/tree/main/spec)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
+[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code-TypeID%20Tools-blue?logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=Sharkeeeeeee.typeid-tools)
 ![C99](https://img.shields.io/badge/C-99-informational)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-informational)
 ![Header only](https://img.shields.io/badge/header--only-zero%20deps-informational)
@@ -23,6 +24,7 @@
   - [Configuration](#configuration)
   - [SQLite Extension](#sqlite-extension)
   - [Command-Line Tool](#command-line-tool)
+  - [VS Code Extension](#vs-code-extension)
 - [API Reference](#api-reference)
 - [Performance](#performance)
 - [Testing](#testing)
@@ -52,6 +54,7 @@ TypeIDs are UUIDv7s with a type prefix, like Stripe IDs. You can't mix up a `use
 - **Idiomatic C++17 API.** [`typeid.hpp`](typeid.hpp) adds `tid::TypeID`, exceptions or `std::optional`, `std::hash`, and `tid::TypedID<Tag>` so a `UserID` can never be passed where an `OrderID` is expected, checked at compile time.
 - **Strictly sortable.** An optional monotonic generator guarantees ordering even for IDs created in the same millisecond ([RFC 9562](https://www.rfc-editor.org/rfc/rfc9562#section-6.2) method 1).
 - **SQLite extension included.** `SELECT typeid_new('user')` and TypeID primary keys in plain SQLite.
+- **VS Code extension.** [TypeID Tools](https://marketplace.visualstudio.com/items?itemName=Sharkeeeeeee.typeid-tools) generates, decodes and converts TypeIDs in the editor and adds C/C++ snippets for this library.
 
 ## Requirements
 
@@ -290,6 +293,25 @@ time: 1688096058518
 $ ./typeid encode prefix 01890a5d-ac96-774b-bcce-b302099a8057
 prefix_01h455vb4pex5vsknk084sn02q
 ```
+
+### VS Code Extension
+
+<img src="docs/vscode-typeid-icon.png" alt="TypeID Tools icon" width="96" align="right">
+
+[**TypeID Tools**](https://marketplace.visualstudio.com/items?itemName=Sharkeeeeeee.typeid-tools) brings TypeIDs into the editor:
+
+- **Generate** a TypeID at every cursor (strictly ascending, same scheme as `typeid_gen_next`).
+- **Hover** a TypeID to see its prefix, UUID, UUID version and creation time.
+- **Decode** a selection, and **convert** between TypeIDs and UUIDs.
+- **C and C++ snippets** for this library: type `typeid-` for `typeid-new`, `typeid-parse`, `typeid-gen`, a compile-time typed ID (`typeid-tag`) and more.
+
+Install it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=Sharkeeeeeee.typeid-tools) or from a terminal:
+
+```sh
+code --install-extension Sharkeeeeeee.typeid-tools
+```
+
+It runs entirely locally, implements the same spec version as this library, and is tested against the same official vectors.
 
 ## API Reference
 
