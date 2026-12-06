@@ -173,7 +173,9 @@ public:
         detail::check(p.err);
         UUIDBytes bytes;
         detail::check(typeid_uuid_parse(detail::sv_data(uuid), uuid.size(), bytes.data()));
-        return from_bytes(prefix, bytes);
+        TypeID id;
+        detail::check(typeid_from_uuid(&id.raw_, p.data, bytes.data()));
+        return id;
     }
 
     /* Build from 16 raw UUID bytes (big-endian). */
@@ -241,6 +243,13 @@ public:
 
 private:
     friend class Generator;
+    template <typename Tag>
+    friend class TypedID;
+
+    /* For values this header built itself (already known to be valid). */
+    struct Trusted {};
+    TypeID(const typeid_t &raw, Trusted) noexcept : raw_(raw) {}
+
     typeid_t raw_;
 };
 
@@ -281,7 +290,7 @@ public:
                   "ending with a letter");
 
     /* The nil ID with this type's prefix. */
-    TypedID() : id_(TypeID::from_bytes(prefix_v, UUIDBytes{})) {}
+    TypedID() noexcept : id_(nil_raw(), TypeID::Trusted{}) {}
 
     static TypedID generate() { return TypedID(TypeID::generate(prefix_v)); }
 
@@ -328,6 +337,12 @@ public:
     friend std::ostream &operator<<(std::ostream &os, const TypedID &id) { return os << id.id_; }
 
 private:
+    /* The prefix was validated by the static_assert above. */
+    static typeid_t nil_raw() noexcept {
+        typeid_t raw{};
+        std::memcpy(raw.prefix, prefix_v.data(), prefix_v.size());
+        return raw;
+    }
     explicit TypedID(const TypeID &id) : id_(id) {}
     TypeID id_;
 };

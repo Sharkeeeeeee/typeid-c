@@ -49,6 +49,7 @@ using OrderID = tid::TypedID<OrderTag>;
 static_assert(!std::is_convertible_v<UserID, OrderID>);
 static_assert(!std::is_convertible_v<OrderID, UserID>);
 static_assert(UserID::prefix() == "user");
+static_assert(std::is_nothrow_default_constructible_v<UserID>);
 static_assert(tid::detail::prefix_valid("my__type"));
 static_assert(!tid::detail::prefix_valid("_user"));
 static_assert(!tid::detail::prefix_valid("User"));
