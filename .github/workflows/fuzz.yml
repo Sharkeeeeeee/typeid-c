@@ -1,0 +1,46 @@
+name: Fuzz (long)
+
+# CI fuzzes for a minute per target on every push. This job runs much longer
+# once a week (and on demand) to reach deeper inputs.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Minutes to fuzz each target"
+        default: "15"
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: fuzz_parse, corpus: fuzz/corpus, max_len: 128 }
+          - { target: fuzz_roundtrip, corpus: fuzz/corpus_roundtrip, max_len: 256 }
+    env:
+      MINUTES: ${{ inputs.minutes || '15' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          clang -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
+            fuzz/${{ matrix.target }}.c -o ${{ matrix.target }}
+      - name: Fuzz
+        run: |
+          mkdir -p found
+          ./${{ matrix.target }} -max_total_time=$((MINUTES * 60)) -max_len=${{ matrix.max_len }} \
+            -artifact_prefix=found/ found ${{ matrix.corpus }}
+      - name: Keep crashing inputs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crash-${{ matrix.target }}
+          path: found/crash-*
+          if-no-files-found: ignore
