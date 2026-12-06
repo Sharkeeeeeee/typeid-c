@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- C++: `tid::Generator::local()` returns a per-thread generator, so threads get
+  strictly increasing IDs without sharing a lock.
+- C++20: `operator<=>` on `TypeID` and `TypedID` (C++17 builds are unchanged).
+- Tests: a fake-clock suite for the monotonic generator (`tests/test_gen.c`),
+  a second fuzz target for UUID/suffix codecs, prefix round trips and the
+  generator (`fuzz/fuzz_roundtrip.c`), and `tools/check_version.py`
+  (`make check-version`).
+- Releases include `SHA256SUMS` and build-provenance attestations.
+
+### Fixed
+
+- Windows: single-header builds with MinGW-w64 no longer fail to link with
+  `undefined reference to BCryptGenRandom`; non-MSVC toolchains load
+  `bcrypt.dll` at run time and need no `-lbcrypt`.
+- C++: `TypeID::parse({})` and `TypeID::from_uuid(prefix, {})` with an empty
+  `std::string_view` report `invalid_suffix` / `invalid_uuid` instead of
+  "null argument".
+- C++: `TypeID(const typeid_t &)` validates the prefix and throws
+  `tid::Error` (`invalid_prefix`) for a hand-built struct with an invalid or
+  unterminated prefix; `to_string()` no longer ignores the error code.
+
+### Changed
+
+- C++: `std::hash<tid::TypeID>` is about twice as fast (two 64-bit mixes
+  instead of per-byte FNV-1a). Hash values differ from earlier versions.
+- C++: `TypedID`'s default constructor is `noexcept`; `from_uuid` validates the
+  prefix once.
+- `typeid.h` and the README state which functions require non-NULL arguments.
+- CI: MinGW-w64, 32-bit, big-endian, static-analysis and coverage jobs; weekly
+  long fuzzing; actions pinned to commit SHAs; read-only token permissions.
+
 ## [0.1.3] - 2026-11-26
 
 ### Fixed
