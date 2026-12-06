@@ -12,7 +12,7 @@ else
   EXT = so
 endif
 
-.PHONY: all test test-c test-gen test-cpp test-cli test-sqlite bench fuzz vectors clean
+.PHONY: all test check-version test-c test-gen test-cpp test-cli test-sqlite bench fuzz vectors clean
 
 all: typeid typeid.$(EXT)
 
@@ -60,6 +60,10 @@ fuzz_parse: fuzz/fuzz_parse.c typeid.h
 
 fuzz: fuzz_parse
 	./fuzz_parse -max_total_time=60 -max_len=128 fuzz/corpus
+
+# Fail if the version differs between typeid.h, CMake, Conan, vcpkg, npm, README, CHANGELOG
+check-version:
+	$(PYTHON) tools/check_version.py
 
 # Regenerate tests/vectors.h after updating tests/spec/*.json
 vectors:
