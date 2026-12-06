@@ -94,6 +94,13 @@ constexpr bool prefix_valid(std::string_view p) noexcept {
     return true;
 }
 
+/* A default-constructed or empty std::string_view may have a null data(),
+ * which the C API reads as "argument missing". Give it a valid empty string so
+ * the caller gets the error that matches the input (invalid suffix/UUID). */
+constexpr const char *sv_data(std::string_view s) noexcept {
+    return s.data() ? s.data() : "";
+}
+
 inline void check(typeid_err err) {
     if (err != TYPEID_OK) throw Error(err);
 }
@@ -134,14 +141,14 @@ public:
     /* Parse a TypeID string. Throws tid::Error on invalid input. */
     static TypeID parse(std::string_view str) {
         TypeID id;
-        detail::check(typeid_parse_n(&id.raw_, str.data(), str.size()));
+        detail::check(typeid_parse_n(&id.raw_, detail::sv_data(str), str.size()));
         return id;
     }
 
     /* Parse a TypeID string. Returns std::nullopt on invalid input. */
     static std::optional<TypeID> try_parse(std::string_view str) noexcept {
         TypeID id;
-        if (typeid_parse_n(&id.raw_, str.data(), str.size()) != TYPEID_OK) return std::nullopt;
+        if (typeid_parse_n(&id.raw_, detail::sv_data(str), str.size()) != TYPEID_OK) return std::nullopt;
         return id;
     }
 
@@ -157,7 +164,7 @@ public:
         detail::PrefixBuf p(prefix);
         detail::check(p.err);
         UUIDBytes bytes;
-        detail::check(typeid_uuid_parse(uuid.data(), uuid.size(), bytes.data()));
+        detail::check(typeid_uuid_parse(detail::sv_data(uuid), uuid.size(), bytes.data()));
         return from_bytes(prefix, bytes);
     }
 

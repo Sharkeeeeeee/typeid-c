@@ -117,6 +117,14 @@ static void test_errors() {
     // parse_n semantics: string_view need not be NUL-terminated.
     std::string_view sv("user_01h455vb4pex5vsknk084sn02qXYZ", 31);
     CHECK(tid::TypeID::try_parse(sv).has_value());
+    // An empty (even null-data) string_view is malformed input, not a missing
+    // argument: the error must say what is wrong with it.
+    CHECK(throws_code([] { tid::TypeID::parse(std::string_view{}); },
+                      tid::Errc::invalid_suffix));
+    CHECK(throws_code([] { tid::TypeID::parse(""); }, tid::Errc::invalid_suffix));
+    CHECK(!tid::TypeID::try_parse(std::string_view{}).has_value());
+    CHECK(throws_code([] { tid::TypeID::from_uuid("user", std::string_view{}); },
+                      tid::Errc::invalid_uuid));
 }
 
 static void test_typed() {
