@@ -352,12 +352,26 @@ private:
 namespace std {
 template <>
 struct hash<tid::TypeID> {
+    /* splitmix64 finalizer */
+    static std::uint64_t mix(std::uint64_t x) noexcept {
+        x ^= x >> 30;
+        x *= 0xbf58476d1ce4e5b9ULL;
+        x ^= x >> 27;
+        x *= 0x94d049bb133111ebULL;
+        return x ^ (x >> 31);
+    }
+
     std::size_t operator()(const tid::TypeID &id) const noexcept {
-        /* FNV-1a over prefix and UUID bytes. */
+        /* The UUID is already (mostly) random, so two 64-bit mixing steps are
+         * enough; FNV-1a is kept for the short prefix. */
+        const typeid_t &raw = id.raw();
+        std::uint64_t hi, lo;
+        std::memcpy(&hi, raw.uuid, 8);
+        std::memcpy(&lo, raw.uuid + 8, 8);
         std::uint64_t h = 1469598103934665603ULL;
         for (char c : id.prefix()) h = (h ^ static_cast<unsigned char>(c)) * 1099511628211ULL;
-        h = (h ^ 0xFFu) * 1099511628211ULL; /* separator */
-        for (std::uint8_t b : id.raw().uuid) h = (h ^ b) * 1099511628211ULL;
+        h = mix(h ^ hi);
+        h = mix(h ^ lo);
         return static_cast<std::size_t>(h);
     }
 };

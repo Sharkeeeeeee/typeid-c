@@ -192,6 +192,12 @@ static void test_hash_and_order() {
     std::hash<tid::TypeID> h;
     CHECK(h(a) == h(tid::TypeID::parse("a_00000000000000000000000001")));
     CHECK(h(a) != h(b));
+    // The prefix takes part in the hash, and generated IDs spread out.
+    CHECK(h(tid::TypeID::parse("a_00000000000000000000000001")) !=
+          h(tid::TypeID::parse("b_00000000000000000000000001")));
+    std::unordered_set<std::size_t> hashes;
+    for (int i = 0; i < 100000; ++i) hashes.insert(h(tid::TypeID::generate("hash")));
+    CHECK(hashes.size() > 99990);
     std::unordered_set<UserID> users{UserID::generate(), UserID::generate()};
     CHECK(users.size() == 2);
 }
