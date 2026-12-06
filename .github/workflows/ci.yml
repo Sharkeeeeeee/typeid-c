@@ -145,3 +145,24 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+
+  mingw:
+    name: windows / mingw-w64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      # No -lbcrypt anywhere: single-header users must not need it.
+      - name: Test (C99, no extra link flags)
+        run: |
+          gcc --version | head -n 1
+          gcc -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -o test_typeid.exe tests/test_typeid.c
+          ./test_typeid.exe
+          gcc -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -o test_gen.exe tests/test_gen.c
+          ./test_gen.exe
+      - name: Test C++17 interface
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -o test_typeid_cpp.exe tests/test_typeid.cpp
+          ./test_typeid_cpp.exe
