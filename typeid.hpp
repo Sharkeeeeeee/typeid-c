@@ -127,7 +127,15 @@ public:
     /* The nil TypeID: empty prefix, all-zero UUID. */
     TypeID() noexcept : raw_{} {}
 
-    explicit TypeID(const typeid_t &raw) noexcept : raw_(raw) {}
+    /* Wrap a C typeid_t. Its fields are public and may have been filled in by
+     * hand, so the prefix is checked: throws tid::Error (invalid_prefix) if it
+     * is not NUL-terminated within the array or not a valid prefix. */
+    explicit TypeID(const typeid_t &raw) : raw_(raw) {
+        const void *nul = std::memchr(raw.prefix, '\0', sizeof raw.prefix);
+        if (!nul || !typeid_prefix_valid(raw.prefix, static_cast<std::size_t>(
+                                                         static_cast<const char *>(nul) - raw.prefix)))
+            throw Error(TYPEID_ERR_PREFIX);
+    }
 
     /* Generate a new TypeID with a fresh random UUIDv7. */
     static TypeID generate(std::string_view prefix = {}) {
@@ -188,7 +196,7 @@ public:
     std::string to_string() const {
         char buf[TYPEID_STR_SIZE];
         std::size_t len = 0;
-        typeid_to_string(&raw_, buf, sizeof buf, &len);
+        detail::check(typeid_to_string(&raw_, buf, sizeof buf, &len));
         return std::string(buf, len);
     }
 
