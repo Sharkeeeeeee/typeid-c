@@ -12,7 +12,7 @@ else
   EXT = so
 endif
 
-.PHONY: all test test-c test-cpp test-cli test-sqlite bench fuzz vectors clean
+.PHONY: all test test-c test-gen test-cpp test-cli test-sqlite bench fuzz vectors clean
 
 all: typeid typeid.$(EXT)
 
@@ -25,10 +25,16 @@ typeid.$(EXT): sqlite/typeid_sqlite.c typeid.h
 test_typeid: tests/test_typeid.c tests/vectors.h typeid.h
 	$(CC) $(CFLAGS) -o $@ tests/test_typeid.c
 
-test: test-c test-cpp test-cli test-sqlite
+test: test-c test-gen test-cpp test-cli test-sqlite
 
 test-c: test_typeid
 	./test_typeid
+
+test_gen: tests/test_gen.c typeid.h
+	$(CC) $(CFLAGS) -o $@ tests/test_gen.c
+
+test-gen: test_gen
+	./test_gen
 
 test_typeid_cpp: tests/test_typeid.cpp tests/vectors.h typeid.h typeid.hpp
 	$(CXX) -std=c++17 $(CXXFLAGS) -pthread -o $@ tests/test_typeid.cpp
@@ -60,4 +66,4 @@ vectors:
 	$(PYTHON) tools/gen_vectors.py tests/spec tests/vectors.h
 
 clean:
-	rm -f typeid typeid.so typeid.dylib test_typeid test_typeid_cpp bench_typeid fuzz_parse
+	rm -f typeid typeid.so typeid.dylib test_typeid test_gen test_typeid_cpp bench_typeid fuzz_parse

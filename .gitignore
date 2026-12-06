@@ -6,6 +6,7 @@ build/
 *.exe
 /typeid
 /test_typeid
+/test_gen
 /bench_typeid
 /fuzz_parse
 /test_typeid_cpp
