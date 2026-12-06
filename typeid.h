@@ -203,14 +203,31 @@ TYPEID_API const char *typeid_strerror(typeid_err err);
 #endif
 
 #ifndef TYPEID_RANDOM
-#if defined(_WIN32)
+#if defined(_WIN32) && defined(_MSC_VER)
 #include <bcrypt.h>
-#if defined(_MSC_VER)
 #pragma comment(lib, "bcrypt.lib")
-#endif
 static int typeid__random(void *buf, size_t n) {
     return BCryptGenRandom(NULL, (PUCHAR)buf, (ULONG)n,
                            BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0 ? 0 : -1;
+}
+#elif defined(_WIN32)
+/* MinGW and other non-MSVC toolchains ignore `#pragma comment(lib)`, so a
+ * direct call would need `-lbcrypt` on the command line. Resolve the function
+ * at run time instead: single-header users then need no extra link flags. */
+typedef LONG(WINAPI *typeid__bcrypt_gen_random_fn)(void *, PUCHAR, ULONG, ULONG);
+static int typeid__random(void *buf, size_t n) {
+    /* Racing threads may both resolve it; they store the same pointer. */
+    static typeid__bcrypt_gen_random_fn gen_random;
+    if (!gen_random) {
+        HMODULE lib = LoadLibraryA("bcrypt.dll");
+        FARPROC fn;
+        if (!lib) return -1;
+        fn = GetProcAddress(lib, "BCryptGenRandom");
+        if (!fn) return -1;
+        gen_random = (typeid__bcrypt_gen_random_fn)(void (*)(void))fn;
+    }
+    /* 0x2 = BCRYPT_USE_SYSTEM_PREFERRED_RNG */
+    return gen_random(NULL, (PUCHAR)buf, (ULONG)n, 0x00000002UL) == 0 ? 0 : -1;
 }
 #elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || \
     defined(__NetBSD__) || defined(__DragonFly__) || defined(__ANDROID__)
