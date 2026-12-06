@@ -30,6 +30,9 @@ static void test_valid_vectors(void) {
         char str[TYPEID_STR_SIZE], uuid[TYPEID_UUID_STR_SIZE];
         typeid_err e;
 
+        memset(&tid, 0, sizeof tid);
+        memset(&built, 0, sizeof built);
+
         /* decode: string -> (prefix, uuid) */
         e = typeid_parse(&tid, v->str);
         CHECK(e == TYPEID_OK, "[%s] parse failed: %s", v->name, typeid_strerror(e));
@@ -66,6 +69,11 @@ static void test_new(void) {
     size_t len = 0;
     int i;
 
+    /* Start from known values so a failing call cannot make later checks read
+     * uninitialized memory (this also keeps static analyzers quiet). */
+    memset(&a, 0, sizeof a);
+    memset(&b, 0, sizeof b);
+    memset(&parsed, 0, sizeof parsed);
     CHECK(typeid_new(&a, "user") == TYPEID_OK, "typeid_new failed");
     CHECK(strcmp(a.prefix, "user") == 0, "prefix not set");
     CHECK((a.uuid[6] >> 4) == 7, "not a UUIDv7 (version nibble %x)", a.uuid[6] >> 4);
@@ -171,6 +179,9 @@ static void test_roundtrip_random(void) {
         typeid_t a, b, back;
         char sa[TYPEID_STR_SIZE], sb[TYPEID_STR_SIZE];
         int bytes_cmp, str_cmp;
+        memset(&a, 0, sizeof a);
+        memset(&b, 0, sizeof b);
+        memset(&back, 0, sizeof back);
         typeid_new(&a, "x");
         typeid_new(&b, "x");
         a.uuid[i % 16] ^= (uint8_t)(i * 31); /* also exercise non-v7 bytes */
@@ -216,6 +227,8 @@ static void test_generator(void) {
     char ps[TYPEID_STR_SIZE], cs[TYPEID_STR_SIZE];
     int i;
 
+    memset(&prev, 0, sizeof prev);
+    memset(&cur, 0, sizeof cur);
     typeid_gen_init(&gen);
     CHECK(typeid_gen_next(&gen, &prev, "order") == TYPEID_OK, "gen first");
     typeid_to_string(&prev, ps, sizeof ps, NULL);

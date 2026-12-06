@@ -72,6 +72,22 @@ jobs:
       - uses: actions/checkout@v5
       - run: python3 tools/check_version.py
 
+  analyze:
+    name: static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Clang static analyzer
+        run: |
+          clang --analyze -Xclang -analyzer-werror -std=c99 -D_DEFAULT_SOURCE \
+            tests/test_typeid.c tests/test_gen.c examples/typeid_cli.c \
+            fuzz/fuzz_parse.c fuzz/fuzz_roundtrip.c
+      - name: GCC analyzer
+        run: |
+          for f in tests/test_typeid.c tests/test_gen.c examples/typeid_cli.c; do
+            gcc -fanalyzer -std=c99 -D_DEFAULT_SOURCE -O1 -Werror -c "$f" -o /dev/null
+          done
+
   fuzz:
     name: fuzz (libFuzzer, 60s each)
     runs-on: ubuntu-latest
