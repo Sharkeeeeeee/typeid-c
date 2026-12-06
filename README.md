@@ -57,7 +57,7 @@ TypeIDs are UUIDv7s with a type prefix, like Stripe IDs. You can't mix up a `use
 
 | Component | Requirement |
 | --- | --- |
-| C library (`typeid.h`) | Any C99 or C++11 compiler (GCC, Clang, MSVC) |
+| C library (`typeid.h`) | Any C99 or C++11 compiler (GCC, Clang, MSVC, MinGW-w64) |
 | C++ interface (`typeid.hpp`) | C++17 (GCC 8+, Clang 7+, MSVC 2019+) |
 | Platforms | Linux, macOS, Windows, FreeBSD/OpenBSD/NetBSD; other targets via `TYPEID_RANDOM` and `TYPEID_NOW_MS` |
 | SQLite extension | SQLite 3.8.3 or later |
@@ -352,16 +352,19 @@ typedef struct typeid_t {
 ## Testing
 
 ```sh
-make test     # C tests + C++ tests + SQLite extension tests
+make test     # C tests + fake-clock generator tests + C++ tests + CLI + SQLite extension tests
+make check-version   # every file that carries the version agrees with typeid.h
 ```
 
-Run `make fuzz` (requires clang) to fuzz the parser locally.
+Run `make fuzz` (requires clang) to fuzz the parser, the UUID/suffix codecs and the monotonic generator locally.
 
-The tests run every case from the official [`valid.json`](tests/spec/valid.json) and [`invalid.json`](tests/spec/invalid.json), round-trip 20,000 random UUIDs, and check that string order always matches byte (time) order. CI runs them on Linux, macOS and Windows with GCC, Clang, MSVC, C++ mode and sanitizers.
+The tests run every case from the official [`valid.json`](tests/spec/valid.json) and [`invalid.json`](tests/spec/invalid.json), round-trip 20,000 random UUIDs, and check that string order always matches byte (time) order. The generator tests inject a fake clock through `TYPEID_NOW_MS()` to cover clock rollback and counter exhaustion deterministically. CI runs everything on Linux, macOS and Windows with GCC, Clang, MSVC and MinGW-w64, in C++ mode, on 32-bit x86 and big-endian s390x, under sanitizers and the Clang/GCC static analyzers, and fuzzes weekly.
 
 ## Design Notes
 
 - `typeid_new` is thread-safe and stateless. IDs it generates in the same millisecond are ordered randomly relative to each other. When you need strict ordering, use a `typeid_gen_t` generator (one per thread, or guard a shared one with a mutex). The SQLite extension keeps one generator per connection.
+- Every `typeid_new` / `typeid_gen_next` call asks the OS for 10 random bytes (one `getrandom`/`BCryptGenRandom` call), which dominates its cost. There is deliberately no buffered random pool: a pool inherited by a forked child would hand out duplicate IDs. If you need more throughput, supply your own source with `TYPEID_RANDOM`, and in C++ use `tid::Generator::local()` so threads do not share a lock.
+- On Windows, MSVC links `bcrypt.lib` through a pragma; other toolchains (MinGW-w64) resolve `BCryptGenRandom` from `bcrypt.dll` at run time, so the single header needs no extra link flags.
 - Decoding accepts any UUID version, as the spec recommends, so you can wrap existing UUIDv4 keys. Only `typeid_new` guarantees UUIDv7.
 - Timestamps have millisecond precision on Linux, macOS, the BSDs and Windows in every language mode, including strict `-std=c99`. On other platforms without POSIX or C11 clocks, define `TYPEID_NOW_MS()`.
 
