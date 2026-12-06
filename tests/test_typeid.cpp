@@ -216,6 +216,13 @@ static void test_hash_and_order() {
     auto b = tid::TypeID::parse("a_00000000000000000000000002");
     auto c = tid::TypeID::parse("b_00000000000000000000000000");
     CHECK(a < b && b < c && a != b && a <= a && c >= b && c > a);
+#ifdef TYPEID_HPP_HAS_SPACESHIP
+    CHECK((a <=> b) < 0 && (c <=> b) > 0 && (a <=> a) == 0);
+    CHECK((UserID::generate() <=> UserID::generate()) != 0);
+    std::vector<tid::TypeID> sorted{c, b, a};
+    std::sort(sorted.begin(), sorted.end());
+    CHECK(sorted[0] == a && sorted[1] == b && sorted[2] == c);
+#endif
     std::hash<tid::TypeID> h;
     CHECK(h(a) == h(tid::TypeID::parse("a_00000000000000000000000001")));
     CHECK(h(a) != h(b));

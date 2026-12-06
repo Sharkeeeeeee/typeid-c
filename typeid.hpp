@@ -46,6 +46,15 @@
 
 #include <array>
 #include <chrono>
+#if defined(__has_include)
+#if __has_include(<version>)
+#include <version>
+#endif
+#endif
+#if defined(__cpp_impl_three_way_comparison) && defined(__cpp_lib_three_way_comparison)
+#include <compare>
+#define TYPEID_HPP_HAS_SPACESHIP 1
+#endif
 #include <cstdint>
 #include <cstring>
 #include <functional>
@@ -236,6 +245,14 @@ public:
     friend bool operator>(const TypeID &a, const TypeID &b) noexcept { return b < a; }
     friend bool operator<=(const TypeID &a, const TypeID &b) noexcept { return !(b < a); }
     friend bool operator>=(const TypeID &a, const TypeID &b) noexcept { return !(a < b); }
+#ifdef TYPEID_HPP_HAS_SPACESHIP
+    /* C++20: three-way comparison; orders by prefix, then UUID. */
+    friend std::strong_ordering operator<=>(const TypeID &a, const TypeID &b) noexcept {
+        const int c = typeid_compare(&a.raw_, &b.raw_);
+        return c < 0 ? std::strong_ordering::less
+                     : c > 0 ? std::strong_ordering::greater : std::strong_ordering::equal;
+    }
+#endif
 
     friend std::ostream &operator<<(std::ostream &os, const TypeID &id) {
         return os << id.to_string();
@@ -347,6 +364,11 @@ public:
     friend bool operator>(const TypedID &a, const TypedID &b) noexcept { return a.id_ > b.id_; }
     friend bool operator<=(const TypedID &a, const TypedID &b) noexcept { return a.id_ <= b.id_; }
     friend bool operator>=(const TypedID &a, const TypedID &b) noexcept { return a.id_ >= b.id_; }
+#ifdef TYPEID_HPP_HAS_SPACESHIP
+    friend std::strong_ordering operator<=>(const TypedID &a, const TypedID &b) noexcept {
+        return a.id_ <=> b.id_;
+    }
+#endif
 
     friend std::ostream &operator<<(std::ostream &os, const TypedID &id) { return os << id.id_; }
 
