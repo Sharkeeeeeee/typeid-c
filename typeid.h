@@ -270,6 +270,9 @@ static int typeid__random(void *buf, size_t n) {
             if (errno == EINTR) continue;
             return -1;
         }
+        /* getrandom never returns more than requested; refuse to advance past
+         * the buffer if a broken libc or shim ever does. */
+        if ((size_t)r > n) return -1;
         p += r;
         n -= (size_t)r;
     }
