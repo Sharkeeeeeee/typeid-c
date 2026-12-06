@@ -27,6 +27,13 @@ jobs:
         run: |
           ${{ matrix.cc }} -std=c99 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Wpedantic -Werror \
             -o test_gen tests/test_gen.c && ./test_gen
+      - name: Strict warnings (conversions, shadowing, casts)
+        if: matrix.cc == 'gcc'
+        run: |
+          gcc -std=c99 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion \
+            -Wshadow -Wcast-qual -Wundef -Werror -o test_typeid_strict tests/test_typeid.c
+          g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wold-style-cast -Werror \
+            -pthread -o test_typeid_cpp_strict tests/test_typeid.cpp
       - name: Test (C11)
         run: |
           ${{ matrix.cc }} -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
@@ -166,3 +173,45 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -o test_typeid_cpp.exe tests/test_typeid.cpp
           ./test_typeid_cpp.exe
+
+  portability:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux i386 (-m32)
+            packages: gcc-multilib g++-multilib
+            cc: gcc -m32
+            cxx: g++ -m32
+            runner: ""
+          - name: s390x big-endian (qemu)
+            packages: gcc-s390x-linux-gnu g++-s390x-linux-gnu qemu-user
+            cc: s390x-linux-gnu-gcc -static
+            cxx: ""
+            runner: qemu-s390x
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.packages }}
+      - name: Test (C99)
+        run: |
+          ${{ matrix.cc }} -std=c99 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Wpedantic -Werror \
+            -o test_typeid tests/test_typeid.c
+          ${{ matrix.runner }} ./test_typeid
+          ${{ matrix.cc }} -std=c99 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Wpedantic -Werror \
+            -o test_gen tests/test_gen.c
+          ${{ matrix.runner }} ./test_gen
+      - name: Test (strict C99, 64-bit time_t on 32-bit)
+        if: matrix.cxx != ''
+        run: |
+          ${{ matrix.cc }} -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror \
+            -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64 -o test_typeid_t64 tests/test_typeid.c
+          ./test_typeid_t64
+      - name: Test C++17 interface
+        if: matrix.cxx != ''
+        run: |
+          ${{ matrix.cxx }} -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -pthread \
+            -o test_typeid_cpp tests/test_typeid.cpp
+          ./test_typeid_cpp
