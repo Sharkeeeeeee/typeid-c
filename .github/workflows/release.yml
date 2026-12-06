@@ -16,8 +16,17 @@ permissions:
   contents: write
 
 jobs:
+  verify:
+    name: verify version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Every file that carries the version must match the tag being released.
+      - run: python3 tools/check_version.py --expect "$TAG"
+
   sqlite-extension:
     name: build ${{ matrix.name }}
+    needs: verify
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

@@ -58,6 +58,13 @@ jobs:
       - name: CLI
         run: make test-cli CC=${{ matrix.cc }}
 
+  version:
+    name: version consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/check_version.py
+
   fuzz:
     name: fuzz (libFuzzer, 60s)
     runs-on: ubuntu-latest
