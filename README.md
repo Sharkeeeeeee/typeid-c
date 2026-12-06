@@ -119,6 +119,15 @@ git clone https://github.com/Sharkeeeeeee/typeid-c
 vcpkg install typeid-c --overlay-ports=typeid-c/ports
 ```
 
+### Verifying Releases
+
+Every release attaches a `SHA256SUMS` file and a signed build-provenance attestation for each asset:
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify typeid.h --repo Sharkeeeeeee/typeid-c
+```
+
 ## Usage
 
 ### Quick Start
