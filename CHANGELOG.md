@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-06
+
 ### Added
 
 - C++: `tid::Generator::local()` returns a per-thread generator, so threads get
@@ -20,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `typeid__random` (the `getrandom` path) fails instead of advancing past its
+  buffer if a broken libc ever reports more bytes than were requested.
 - Windows: single-header builds with MinGW-w64 no longer fail to link with
   `undefined reference to BCryptGenRandom`; non-MSVC toolchains load
   `bcrypt.dll` at run time and need no `-lbcrypt`.
@@ -39,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `typeid.h` and the README state which functions require non-NULL arguments.
 - CI: MinGW-w64, 32-bit, big-endian, static-analysis and coverage jobs; weekly
   long fuzzing; actions pinned to commit SHAs; read-only token permissions.
+  The GCC analyzer is advisory (the Clang analyzer is the gate).
 
 ## [0.1.3] - 2026-11-26
 
@@ -129,7 +134,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example command-line tool and micro-benchmark.
 - Test suite covering all official spec vectors; CI on Linux, macOS and Windows.
 
-[Unreleased]: https://github.com/Sharkeeeeeee/typeid-c/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/Sharkeeeeeee/typeid-c/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/Sharkeeeeeee/typeid-c/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/Sharkeeeeeee/typeid-c/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Sharkeeeeeee/typeid-c/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Sharkeeeeeee/typeid-c/compare/v0.1.0...v0.1.1
