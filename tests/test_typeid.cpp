@@ -184,6 +184,33 @@ static void test_generator() {
     CHECK(all.size() == 20000);
 }
 
+static void test_local_generator() {
+    tid::Generator &mine = tid::Generator::local();
+    CHECK(&mine == &tid::Generator::local());  // stable within a thread
+    std::vector<tid::TypeID> ids;
+    for (int i = 0; i < 20000; ++i) ids.push_back(OrderID::generate(mine).untyped());
+    CHECK(std::is_sorted(ids.begin(), ids.end()));
+
+    // Each thread gets its own generator, and every ID is still unique.
+    std::vector<tid::Generator *> addrs(4);
+    std::vector<std::vector<tid::TypeID>> per_thread(4);
+    std::vector<std::thread> threads;
+    for (std::size_t t = 0; t < per_thread.size(); ++t)
+        threads.emplace_back([t, &addrs, &per_thread] {
+            addrs[t] = &tid::Generator::local();
+            for (int i = 0; i < 5000; ++i)
+                per_thread[t].push_back(tid::Generator::local().next("job"));
+        });
+    for (auto &t : threads) t.join();
+    CHECK(std::set<tid::Generator *>(addrs.begin(), addrs.end()).size() == 4);
+    std::unordered_set<tid::TypeID> all;
+    for (auto &v : per_thread) {
+        CHECK(std::is_sorted(v.begin(), v.end()));
+        all.insert(v.begin(), v.end());
+    }
+    CHECK(all.size() == 20000);
+}
+
 static void test_hash_and_order() {
     auto a = tid::TypeID::parse("a_00000000000000000000000001");
     auto b = tid::TypeID::parse("a_00000000000000000000000002");
@@ -210,6 +237,7 @@ int main() {
     test_raw_validation();
     test_typed();
     test_generator();
+    test_local_generator();
     test_hash_and_order();
     std::cout << checks << " checks, " << failures << " failures (C++)\n";
     return failures ? 1 : 0;

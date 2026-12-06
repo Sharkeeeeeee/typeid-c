@@ -193,6 +193,7 @@ int main() {
 | `.timestamp()` / `.timestamp_ms()` | `std::chrono::system_clock::time_point` / Unix ms |
 | `== != < <= > >=`, `operator<<`, `std::hash` | Comparison, streaming, use as map key |
 | `tid::Generator::next(prefix)` | Thread-safe monotonic generation |
+| `tid::Generator::local()` | Per-thread generator: monotonic within a thread, no lock contention |
 | `tid::TypedID<Tag>` | Same API with the prefix fixed at compile time |
 
 ### Strictly Ordered IDs
