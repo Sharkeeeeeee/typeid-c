@@ -88,6 +88,22 @@ jobs:
             gcc -fanalyzer -std=c99 -D_DEFAULT_SOURCE -O1 -Werror -c "$f" -o /dev/null
           done
 
+  coverage:
+    name: coverage (typeid.h)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Measure line coverage of the C tests
+        run: |
+          gcc -std=c99 -D_DEFAULT_SOURCE -O0 --coverage -o test_cov tests/test_typeid.c
+          ./test_cov
+          gcov -n -o . test_cov-test_typeid.gcda | grep -A1 "File 'typeid.h'" | tee gcov.txt
+          pct=$(sed -n 's/^Lines executed:\([0-9.]*\)%.*/\1/p' gcov.txt | head -n 1)
+          echo "typeid.h line coverage: ${pct}%" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Keep coverage from quietly eroding: platform fallbacks that never
+          # compile on Linux are not counted, so the real figure is above 90%.
+          awk -v p="$pct" 'BEGIN { exit !(p >= 90.0) }'
+
   fuzz:
     name: fuzz (libFuzzer, 60s each)
     runs-on: ubuntu-latest
