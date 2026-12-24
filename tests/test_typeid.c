@@ -260,6 +260,38 @@ static void test_generator(void) {
     CHECK(typeid_gen_next(NULL, &cur, "order") == TYPEID_ERR_NULL, "gen null");
 }
 
+static void test_generator_fill(void) {
+    static typeid_t ids[20000];
+    typeid_gen_t gen, copy;
+    typeid_t prev;
+    size_t i;
+
+    typeid_gen_init(&gen);
+    CHECK(typeid_gen_next(&gen, &prev, "order") == TYPEID_OK, "gen before fill");
+    CHECK(typeid_gen_fill(&gen, ids, COUNT(ids), "order") == TYPEID_OK, "gen fill");
+    for (i = 0; i < COUNT(ids); i++) {
+        CHECK(typeid_compare(&prev, &ids[i]) < 0, "fill not monotonic at %u", (unsigned)i);
+        CHECK(memcmp(prev.uuid + 8, ids[i].uuid + 8, 8) != 0, "random bytes reused at %u",
+              (unsigned)i);
+        CHECK((ids[i].uuid[6] >> 4) == 7 && (ids[i].uuid[8] & 0xC0) == 0x80, "fill v7");
+        CHECK(strcmp(ids[i].prefix, "order") == 0, "fill prefix");
+        prev = ids[i];
+    }
+
+    CHECK(typeid_gen_fill(&gen, ids, 3, ids[0].prefix) == TYPEID_OK &&
+              strcmp(ids[2].prefix, "order") == 0, "prefix may point into the output");
+    CHECK(typeid_gen_fill(&gen, ids, 3, NULL) == TYPEID_OK && ids[2].prefix[0] == '\0',
+          "fill with NULL prefix");
+
+    copy = gen;
+    CHECK(typeid_gen_fill(&gen, ids, 3, "Order") == TYPEID_ERR_PREFIX, "fill bad prefix");
+    CHECK(typeid_gen_fill(&gen, NULL, 3, "order") == TYPEID_ERR_NULL, "fill NULL out");
+    CHECK(typeid_gen_fill(NULL, ids, 3, "order") == TYPEID_ERR_NULL, "fill NULL gen");
+    CHECK(typeid_gen_fill(&gen, NULL, 0, "order") == TYPEID_OK, "fill nothing");
+    CHECK(gen.last_ms == copy.last_ms && gen.counter == copy.counter,
+          "a failed or empty fill advanced the generator");
+}
+
 /* A hand-built struct with a bad prefix must not produce an invalid string
  * or read past the prefix array. */
 static void test_untrusted_struct(void) {
@@ -286,6 +318,7 @@ int main(void) {
     test_roundtrip_random();
     test_helpers();
     test_generator();
+    test_generator_fill();
     test_untrusted_struct();
     printf("%d checks, %d failures (%u valid + %u invalid spec vectors)\n", checks,
            failures, (unsigned)COUNT(VALID), (unsigned)COUNT(INVALID));

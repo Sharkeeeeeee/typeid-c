@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `typeid_gen_fill()` generates a batch of monotonic TypeIDs with one request
+  for random bytes per 25 IDs instead of one per ID.
+
 ### Fixed
 
 - SQLite: replacing one `typeid_new` overload with

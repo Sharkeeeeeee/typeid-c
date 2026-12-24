@@ -334,6 +334,7 @@ The functions that cannot fail and return no error code (`typeid_uuid_string`, `
 | `typeid_suffix(&id, buf)` | The 26-char base32 suffix. |
 | `typeid_equal(&a, &b)` / `typeid_is_nil(&id)` | Equality / nil-UUID check. |
 | `typeid_gen_init(&gen)` / `typeid_gen_next(&gen, &id, "user")` | Monotonic generator: every ID sorts after the previous one. |
+| `typeid_gen_fill(&gen, ids, n, "user")` | Fill an array with `n` monotonic IDs, much faster than `n` calls to `typeid_gen_next`. |
 | `typeid_encode_suffix` / `typeid_decode_suffix` | Low-level base32 encode/decode of the 26-char suffix. |
 | `typeid_uuid_parse(str, len, bytes)` | Low-level UUID string parser (hyphens optional, any case). |
 
