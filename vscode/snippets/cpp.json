@@ -1,0 +1,39 @@
+{
+  "typeid: include (implementation file)": {
+    "prefix": "typeid-impl",
+    "description": "Include typeid.hpp with the implementation (in exactly one .cpp file)",
+    "body": ["#define TYPEID_IMPLEMENTATION", "#include \"typeid.hpp\""]
+  },
+  "typeid: typed ID": {
+    "prefix": "typeid-tag",
+    "description": "Declare a compile-time typed ID, so a UserID cannot be passed as an OrderID",
+    "body": [
+      "struct ${1:User}Tag { static constexpr std::string_view prefix = \"${2:user}\"; };",
+      "using ${1:User}ID = tid::TypedID<${1:User}Tag>;"
+    ]
+  },
+  "typeid: generate": {
+    "prefix": "typeid-new",
+    "description": "Generate a TypeID with a fresh UUIDv7",
+    "body": "tid::TypeID::generate(\"${1:user}\")"
+  },
+  "typeid: parse": {
+    "prefix": "typeid-parse",
+    "description": "Parse a TypeID (throws tid::Error on invalid input)",
+    "body": "tid::TypeID::parse(${1:str})"
+  },
+  "typeid: try parse": {
+    "prefix": "typeid-tryparse",
+    "description": "Parse a TypeID without throwing",
+    "body": [
+      "if (auto ${1:id} = tid::TypeID::try_parse(${2:str})) {",
+      "\t$0",
+      "}"
+    ]
+  },
+  "typeid: per-thread generator": {
+    "prefix": "typeid-local",
+    "description": "Generate strictly ordered IDs with the per-thread generator",
+    "body": "${1:UserID}::generate(tid::Generator::local())"
+  }
+}

@@ -54,6 +54,16 @@ CMake is also supported:
 cmake -S . -B build && cmake --build build && ctest --test-dir build
 ```
 
+The VS Code extension in `vscode/` has its own version and changelog, and needs
+Node.js 22 or later:
+
+```sh
+cd vscode
+npm ci
+npm test
+npm run package   # builds the .vsix
+```
+
 ## Coding Standards
 
 - Keep `typeid.h` a single, dependency-free header that compiles as C99 and C++11.

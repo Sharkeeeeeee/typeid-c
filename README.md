@@ -311,7 +311,7 @@ Install it from the [Marketplace](https://marketplace.visualstudio.com/items?ite
 code --install-extension Sharkeeeeeee.typeid-tools
 ```
 
-It runs entirely locally, implements the same spec version as this library, and is tested against the same official vectors.
+It runs entirely locally, implements the same spec version as this library, and is tested against the same official vectors. Its source is in [`vscode/`](vscode).
 
 ## API Reference
 
