@@ -199,13 +199,17 @@ static void fn_valid(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
 static void fn_check(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
     typeid_t tid;
     const unsigned char *want;
+    size_t want_len;
     (void)argc;
     if (sqlite3_value_type(argv[0]) == SQLITE_NULL ||
         sqlite3_value_type(argv[1]) == SQLITE_NULL)
         return;
     want = sqlite3_value_text(argv[1]);
+    want_len = (size_t)sqlite3_value_bytes(argv[1]);
+    /* Compare lengths too: SQL text may contain embedded NULs. */
     sqlite3_result_int(ctx, tid_arg_parse(argv[0], &tid) == TYPEID_OK && want &&
-                                strcmp(tid.prefix, (const char *)want) == 0);
+                                strlen(tid.prefix) == want_len &&
+                                memcmp(tid.prefix, want, want_len) == 0);
 }
 
 #ifdef _WIN32
