@@ -249,6 +249,24 @@ jobs:
       - name: Test
         run: ${{ matrix.python }} tests/test_sqlite.py ./${{ matrix.file }} tests/spec
 
+  vscode:
+    name: vscode extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install (locked versions, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build and test
+        run: npm test
+      - name: Package (also fails if the compiled entry point is missing)
+        run: npm run package
+
   portability:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
