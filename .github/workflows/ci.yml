@@ -223,12 +223,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: windows, os: windows-latest, file: typeid.dll }
-          - { name: macos, os: macos-latest, file: typeid.dylib }
+          # On macOS neither the system Python nor setup-python's can load SQLite
+          # extensions; the preinstalled Homebrew one can.
+          - { name: windows, os: windows-latest, file: typeid.dll, python: python }
+          - { name: macos, os: macos-latest, file: typeid.dylib, python: /opt/homebrew/bin/python3 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The system Python on macOS cannot load SQLite extensions; this one can.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: runner.os == 'Windows'
         with:
           python-version: "3.12"
       - name: Fetch SQLite headers
@@ -245,7 +247,7 @@ jobs:
         if: runner.os == 'macOS'
         run: make typeid.dylib CFLAGS="-O2 -Wall -Wextra -Werror -I sqlite-include"
       - name: Test
-        run: python tests/test_sqlite.py ./${{ matrix.file }} tests/spec
+        run: ${{ matrix.python }} tests/test_sqlite.py ./${{ matrix.file }} tests/spec
 
   portability:
     name: ${{ matrix.name }}
