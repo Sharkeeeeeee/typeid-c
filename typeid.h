@@ -166,6 +166,19 @@ TYPEID_API void typeid_gen_init(typeid_gen_t *gen);
 TYPEID_API typeid_err typeid_gen_next(typeid_gen_t *gen, typeid_t *out,
                                       const char *prefix);
 
+/* Generate `n` monotonic TypeIDs into out[0..n-1], as if by calling
+ * typeid_gen_next() `n` times, but with far fewer calls to the system random
+ * number generator. No random bytes are kept between calls, so it is as safe
+ * across fork() as typeid_gen_next(). `out` may be NULL if `n` is 0.
+ *
+ * On error the contents of `out` are unspecified; `gen` remains usable.
+ *
+ * One millisecond holds at most 4096 IDs. A larger batch borrows from the
+ * following milliseconds, so its timestamps, and those of later IDs from
+ * `gen`, can run ahead of the clock by about n / 4096 ms. */
+TYPEID_API typeid_err typeid_gen_fill(typeid_gen_t *gen, typeid_t *out,
+                                      size_t n, const char *prefix);
+
 /* Human-readable description of an error code. */
 TYPEID_API const char *typeid_strerror(typeid_err err);
 
@@ -654,15 +667,9 @@ TYPEID_API void typeid_gen_init(typeid_gen_t *gen) {
     gen->counter = 0;
 }
 
-TYPEID_API typeid_err typeid_gen_next(typeid_gen_t *gen, typeid_t *out,
-                                      const char *prefix) {
-    uint8_t u[16];
-    uint64_t ms;
-    if (!gen || !out) return TYPEID_ERR_NULL;
-    if (!typeid_prefix_valid(prefix, prefix ? strlen(prefix) : 0))
-        return TYPEID_ERR_PREFIX;
-    if (TYPEID_RANDOM(u + 6, 10) != 0) return TYPEID_ERR_RANDOM;
-    ms = TYPEID_NOW_MS();
+/* Advance `gen` to clock time `ms` and complete the UUID in `u`, whose last 10
+ * bytes must already be random. */
+static void typeid__gen_step(typeid_gen_t *gen, uint64_t ms, uint8_t *u) {
     if (ms > gen->last_ms) {
         /* New millisecond: seed the counter randomly in its lower half so
          * there is plenty of room to increment. */
@@ -686,7 +693,47 @@ TYPEID_API typeid_err typeid_gen_next(typeid_gen_t *gen, typeid_t *out,
     u[6] = (uint8_t)(0x70 | (gen->counter >> 8)); /* version 7 + counter */
     u[7] = (uint8_t)gen->counter;
     u[8] = (uint8_t)((u[8] & 0x3F) | 0x80); /* RFC 9562 variant */
+}
+
+TYPEID_API typeid_err typeid_gen_next(typeid_gen_t *gen, typeid_t *out,
+                                      const char *prefix) {
+    uint8_t u[16];
+    if (!gen || !out) return TYPEID_ERR_NULL;
+    if (!typeid_prefix_valid(prefix, prefix ? strlen(prefix) : 0))
+        return TYPEID_ERR_PREFIX;
+    if (TYPEID_RANDOM(u + 6, 10) != 0) return TYPEID_ERR_RANDOM;
+    typeid__gen_step(gen, TYPEID_NOW_MS(), u);
     return typeid_from_uuid(out, prefix, u);
+}
+
+/* IDs per random request in typeid_gen_fill. 25 * 10 bytes stays within the
+ * 256 bytes that getrandom() returns in one piece, and is cheap on the stack. */
+#define TYPEID__FILL_CHUNK 25
+
+TYPEID_API typeid_err typeid_gen_fill(typeid_gen_t *gen, typeid_t *out,
+                                      size_t n, const char *prefix) {
+    uint8_t rnd[TYPEID__FILL_CHUNK * 10];
+    typeid_t tid; /* a copy, so `prefix` may point into `out` */
+    typeid_err e;
+    if (!gen || (!out && n > 0)) return TYPEID_ERR_NULL;
+    memset(&tid, 0, sizeof tid);
+    e = typeid__set_prefix(&tid, prefix ? prefix : "", prefix ? strlen(prefix) : 0);
+    if (e != TYPEID_OK) return e;
+    while (n > 0) {
+        const size_t chunk = n < TYPEID__FILL_CHUNK ? n : TYPEID__FILL_CHUNK;
+        uint64_t ms;
+        size_t i;
+        if (TYPEID_RANDOM(rnd, chunk * 10) != 0) return TYPEID_ERR_RANDOM;
+        ms = TYPEID_NOW_MS();
+        for (i = 0; i < chunk; i++) {
+            memcpy(tid.uuid + 6, rnd + i * 10, 10);
+            typeid__gen_step(gen, ms, tid.uuid);
+            out[i] = tid;
+        }
+        out += chunk;
+        n -= chunk;
+    }
+    return TYPEID_OK;
 }
 
 TYPEID_API const char *typeid_strerror(typeid_err err) {
