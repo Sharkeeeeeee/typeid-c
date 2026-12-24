@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           curl -fsSL -o sqlite.zip https://www.sqlite.org/2024/sqlite-amalgamation-3460100.zip
-          unzip -j sqlite.zip '*/sqlite3.h' '*/sqlite3ext.h' -d sqlite-include
+          7z e sqlite.zip -osqlite-include -r sqlite3.h sqlite3ext.h > /dev/null
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
         if: runner.os == 'Windows'
       - name: Build (Windows)
