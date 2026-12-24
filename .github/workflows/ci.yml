@@ -214,6 +214,39 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -o test_typeid_cpp.exe tests/test_typeid.cpp
           ./test_typeid_cpp.exe
 
+  # The unix job tests the extension on Linux. Build it here the way release.yml
+  # does, so the tests cover what is shipped for these platforms.
+  sqlite-extension:
+    name: sqlite extension / ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest, file: typeid.dll }
+          - { name: macos, os: macos-latest, file: typeid.dylib }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The system Python on macOS cannot load SQLite extensions; this one can.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Fetch SQLite headers
+        shell: bash
+        run: |
+          curl -fsSL -o sqlite.zip https://www.sqlite.org/2024/sqlite-amalgamation-3460100.zip
+          7z e sqlite.zip -osqlite-include -r sqlite3.h sqlite3ext.h > /dev/null
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        if: runner.os == 'Windows'
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: cl /O2 /I sqlite-include sqlite\typeid_sqlite.c /LD /Fe:typeid.dll
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        run: make typeid.dylib CFLAGS="-O2 -Wall -Wextra -Werror -I sqlite-include"
+      - name: Test
+        run: python tests/test_sqlite.py ./${{ matrix.file }} tests/spec
+
   portability:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
