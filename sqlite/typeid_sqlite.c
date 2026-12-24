@@ -38,6 +38,20 @@ SQLITE_EXTENSION_INIT1
 #define SQLITE_INNOCUOUS 0
 #endif
 
+/* The monotonic generator of a connection. Both typeid_new overloads use it,
+ * and SQLite can drop them independently (an application may replace either
+ * one), so it is freed when the last reference goes away. SQLite serializes
+ * calls on a connection, so no locking is needed. */
+typedef struct tid_shared_gen {
+    typeid_gen_t gen;
+    int refs;
+} tid_shared_gen;
+
+static void tid_gen_release(void *p) {
+    tid_shared_gen *shared = (tid_shared_gen *)p;
+    if (--shared->refs == 0) sqlite3_free(shared);
+}
+
 static void tid_error(sqlite3_context *ctx, const char *fn, typeid_err e) {
     char *msg = sqlite3_mprintf("%s: %s", fn, typeid_strerror(e));
     if (msg) {
@@ -92,7 +106,7 @@ static void fn_new(sqlite3_context *ctx, int argc, sqlite3_value **argv) {
         tid_error(ctx, "typeid_new", TYPEID_ERR_PREFIX);
         return;
     }
-    e = typeid_gen_next((typeid_gen_t *)sqlite3_user_data(ctx), &tid, prefix);
+    e = typeid_gen_next(&((tid_shared_gen *)sqlite3_user_data(ctx))->gen, &tid, prefix);
     if (e != TYPEID_OK) {
         tid_error(ctx, "typeid_new", e);
         return;
@@ -218,25 +232,24 @@ int sqlite3_typeid_init(sqlite3 *db, char **pzErrMsg,
     };
     size_t i;
     int rc = SQLITE_OK;
-    typeid_gen_t *gen;
+    tid_shared_gen *shared;
     SQLITE_EXTENSION_INIT2(pApi);
     (void)pzErrMsg;
-    /* One monotonic generator per connection. SQLite serializes calls on a
-     * connection, so no extra locking is needed. */
-    gen = (typeid_gen_t *)sqlite3_malloc(sizeof *gen);
-    if (!gen) return SQLITE_NOMEM;
-    typeid_gen_init(gen);
+    shared = (tid_shared_gen *)sqlite3_malloc(sizeof *shared);
+    if (!shared) return SQLITE_NOMEM;
+    typeid_gen_init(&shared->gen);
+    shared->refs = 1; /* held by this function until it returns */
     for (i = 0; i < sizeof fns / sizeof fns[0] && rc == SQLITE_OK; i++) {
         int flags = SQLITE_UTF8 | SQLITE_INNOCUOUS;
-        void *app = fns[i].deterministic ? NULL : gen;
+        void *app = fns[i].deterministic ? NULL : shared;
         if (fns[i].deterministic) flags |= SQLITE_DETERMINISTIC;
-        /* The last typeid_new overload owns `gen` and frees it on close. */
+        /* Each typeid_new overload holds a reference. SQLite releases it when
+         * the function is replaced, the connection closes, or this call fails. */
+        if (app) shared->refs++;
         rc = sqlite3_create_function_v2(
             db, fns[i].name, fns[i].nargs, flags, app, fns[i].fn, NULL, NULL,
-            (app && fns[i].nargs == 1) ? sqlite3_free : NULL);
+            app ? tid_gen_release : NULL);
     }
-    /* If registering typeid_new/0 failed, nothing owns `gen` yet. (SQLite
-     * calls the destructor itself when registering typeid_new/1 fails.) */
-    if (rc != SQLITE_OK && i == 1) sqlite3_free(gen);
+    tid_gen_release(shared);
     return rc;
 }

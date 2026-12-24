@@ -89,5 +89,39 @@ except sqlite3.IntegrityError:
     pass
 
 db.close()
+
+
+def connect():
+    conn = sqlite3.connect(":memory:")
+    conn.enable_load_extension(True)
+    conn.load_extension(ext)
+    return conn
+
+
+# typeid_new() and typeid_new(prefix) share one generator. Replacing either
+# overload must not free it while the other one still uses it.
+for replaced, call in ((1, "select typeid_new()"), (0, "select typeid_new('')")):
+    name = "typeid_new/%d replaced: " % replaced
+    db = connect()
+    ids = [q(call)]
+    db.create_function("typeid_new", replaced, lambda *args: "mine")
+    # If the generator was freed, one of these connections reuses its memory.
+    others = [connect() for _ in range(10)]
+    ids += [q(call) for _ in range(1000)]
+    check(ids == sorted(ids) and len(set(ids)) == len(ids), name + "other overload stays monotonic")
+    for other in others:
+        # Independent generators start each millisecond at random counters, so
+        # interleaved IDs are only ever fully sorted if they share state.
+        mixed = []
+        for _ in range(500):
+            mixed += [q(call), other.execute(call).fetchone()[0]]
+        check(mixed != sorted(mixed), name + "generator shared with another connection")
+        other.close()
+    check(q("select typeid_new(%s)" % ("'user'" if replaced else "")) == "mine", name + "override is used")
+    # Replacing the second overload as well releases the generator.
+    db.create_function("typeid_new", 1 - replaced, lambda *args: "mine")
+    check(q(call) == "mine", name + "both overloads replaced")
+    db.close()
+
 print("sqlite extension: %d failures (%d valid + %d invalid spec vectors)" % (failures, len(valid), len(invalid)))
 sys.exit(1 if failures else 0)

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- SQLite: replacing one `typeid_new` overload with
+  `sqlite3_create_function` no longer frees the generator that the other
+  overload still uses (use-after-free).
+
 ### Changed
 
 - README links the VS Code extension, TypeID Tools.
