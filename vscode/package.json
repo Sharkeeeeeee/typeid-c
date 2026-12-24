@@ -1,0 +1,128 @@
+{
+  "name": "typeid-tools",
+  "displayName": "TypeID Tools",
+  "description": "Generate, decode and convert TypeIDs (type-safe, K-sortable UUIDv7 identifiers) without leaving the editor.",
+  "version": "0.2.0",
+  "publisher": "sharkeeeeeee",
+  "icon": "media/icon.png",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sharkeeeeeee/typeid-c.git",
+    "directory": "vscode"
+  },
+  "homepage": "https://github.com/Sharkeeeeeee/typeid-c#vs-code-extension",
+  "bugs": {
+    "url": "https://github.com/Sharkeeeeeee/typeid-c/issues"
+  },
+  "keywords": [
+    "typeid",
+    "uuid",
+    "uuidv7",
+    "id",
+    "identifier",
+    "base32"
+  ],
+  "categories": [
+    "Snippets",
+    "Other"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./out/src/extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "typeid.generate",
+        "title": "Generate TypeID",
+        "category": "TypeID"
+      },
+      {
+        "command": "typeid.generateMany",
+        "title": "Generate Multiple TypeIDs",
+        "category": "TypeID"
+      },
+      {
+        "command": "typeid.generateToClipboard",
+        "title": "Generate TypeID and Copy to Clipboard",
+        "category": "TypeID"
+      },
+      {
+        "command": "typeid.decode",
+        "title": "Decode TypeID",
+        "category": "TypeID"
+      },
+      {
+        "command": "typeid.toUuid",
+        "title": "Convert TypeID to UUID",
+        "category": "TypeID"
+      },
+      {
+        "command": "typeid.fromUuid",
+        "title": "Convert UUID to TypeID",
+        "category": "TypeID"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "typeid.decode",
+          "when": "editorHasSelection",
+          "group": "typeid@1"
+        },
+        {
+          "command": "typeid.generate",
+          "when": "editorTextFocus && !editorReadonly",
+          "group": "typeid@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "TypeID Tools",
+      "properties": {
+        "typeid.defaultPrefix": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Prefix suggested by **Generate TypeID**. Lowercase letters and underscores, at most 63 characters, starting and ending with a letter. Leave empty for no default.",
+          "pattern": "^([a-z]([a-z_]{0,61}[a-z])?)?$"
+        },
+        "typeid.hover.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the decoded UUID and creation time when hovering a TypeID."
+        }
+      }
+    },
+    "snippets": [
+      {
+        "language": "c",
+        "path": "./snippets/c.json"
+      },
+      {
+        "language": "cpp",
+        "path": "./snippets/cpp.json"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test \"out/test/*.test.js\"",
+    "package": "npm run test && vsce package --no-dependencies",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.6.0"
+  }
+}

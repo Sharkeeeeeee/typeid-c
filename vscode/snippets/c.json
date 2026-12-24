@@ -1,0 +1,70 @@
+{
+  "typeid: include (implementation file)": {
+    "prefix": "typeid-impl",
+    "description": "Include typeid.h with the implementation (in exactly one .c file)",
+    "body": ["#define TYPEID_IMPLEMENTATION", "#include \"typeid.h\""]
+  },
+  "typeid: new": {
+    "prefix": "typeid-new",
+    "description": "Generate a TypeID with a fresh UUIDv7",
+    "body": [
+      "typeid_t ${1:id};",
+      "typeid_err ${2:err} = typeid_new(&${1:id}, \"${3:user}\");",
+      "if (${2:err} != TYPEID_OK) {",
+      "\tfprintf(stderr, \"typeid_new: %s\\\\n\", typeid_strerror(${2:err}));",
+      "\treturn 1;",
+      "}"
+    ]
+  },
+  "typeid: to string": {
+    "prefix": "typeid-str",
+    "description": "Write a TypeID into a string buffer",
+    "body": [
+      "char ${1:str}[TYPEID_STR_SIZE];",
+      "typeid_to_string(&${2:id}, ${1:str}, sizeof ${1:str}, NULL);"
+    ]
+  },
+  "typeid: parse": {
+    "prefix": "typeid-parse",
+    "description": "Parse and validate a TypeID string",
+    "body": [
+      "typeid_t ${1:id};",
+      "typeid_err ${2:err} = typeid_parse(&${1:id}, ${3:str});",
+      "if (${2:err} != TYPEID_OK) {",
+      "\tfprintf(stderr, \"invalid TypeID: %s\\\\n\", typeid_strerror(${2:err}));",
+      "\treturn 1;",
+      "}"
+    ]
+  },
+  "typeid: parse and require a prefix": {
+    "prefix": "typeid-expect",
+    "description": "Parse a TypeID and require a specific prefix",
+    "body": [
+      "typeid_t ${1:id};",
+      "typeid_err ${2:err} = typeid_parse_expect(&${1:id}, ${3:str}, \"${4:user}\");"
+    ]
+  },
+  "typeid: monotonic generator": {
+    "prefix": "typeid-gen",
+    "description": "Generate strictly ordered TypeIDs, even within one millisecond",
+    "body": [
+      "typeid_gen_t ${1:gen};",
+      "typeid_gen_init(&${1:gen});",
+      "typeid_gen_next(&${1:gen}, &${2:id}, \"${3:event}\");"
+    ]
+  },
+  "typeid: batch": {
+    "prefix": "typeid-fill",
+    "description": "Generate many strictly ordered TypeIDs at once (typeid-c 0.1.5 or later)",
+    "body": [
+      "typeid_gen_t ${1:gen};",
+      "typeid_t ${2:ids}[${3:100}];",
+      "typeid_gen_init(&${1:gen});",
+      "typeid_err ${4:err} = typeid_gen_fill(&${1:gen}, ${2:ids}, ${3:100}, \"${5:event}\");",
+      "if (${4:err} != TYPEID_OK) {",
+      "\tfprintf(stderr, \"typeid_gen_fill: %s\\\\n\", typeid_strerror(${4:err}));",
+      "\treturn 1;",
+      "}"
+    ]
+  }
+}
